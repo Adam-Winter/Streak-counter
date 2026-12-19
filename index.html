@@ -145,6 +145,11 @@
     font-size: 16px;
   }
   .tool[data-armed="1"] { color: var(--done-fg); border-color: var(--done-fg); }
+  .panel { margin-top: 12px; width: min(94vw, 380px); display: flex; flex-direction: column; gap: 8px; }
+  .panel[hidden] { display: none; }
+  .code { font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 4px; border: 1px solid var(--ghost-line); background: transparent; color: var(--fg); width: 100%; box-sizing: border-box; text-align: center; }
+  .panel .row { display: flex; gap: 8px; justify-content: center; }
+  .msg { color: var(--muted); font-size: 15px; font-style: italic; margin: 0; min-height: 1.3em; }
   .sync { color: var(--muted); font-size: 15px; font-style: italic; margin: 10px 0 0; }
 </style>
 </head>
@@ -166,7 +171,16 @@
   <p class="note" id="note"></p>
   <p class="best" id="best"></p>
   <div class="tools">
+    <button class="tool" id="bk" type="button">Backup</button>
     <button class="tool" id="reset" type="button" data-armed="0">Reset</button>
+  </div>
+  <div class="panel" id="panel" hidden>
+    <input class="code" id="code" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Backup code">
+    <div class="row">
+      <button class="tool" id="copy" type="button">Copy</button>
+      <button class="tool" id="restore" type="button">Restore from code</button>
+    </div>
+    <p class="msg" id="msg"></p>
   </div>
   <p class="sync" id="sync">Saved on this phone only</p>
 
@@ -180,7 +194,7 @@
 
   try {
     var raw = localStorage.getItem(KEY);
-    if (raw) { state = Object.assign(state, JSON.parse(raw)); }
+    if (raw) { state = cleanState(JSON.parse(raw)); }
   } catch (e) {}
 
   // ---- Saving: this phone first, then a backup in your account ----
@@ -215,7 +229,8 @@
       var rUpdated = remote ? (remote.updated || 0) : -1;
       if (remote && typeof remote.streak === "number" && rUpdated > (state.updated || 0)) {
         // The account copy is newer (for example after this phone lost its data).
-        state = { streak: remote.streak, best: remote.best || 0, last: remote.last || null, updated: rUpdated };
+        state = cleanState(remote);
+        state.updated = rUpdated;
         try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
         render(false);
         setSync("Backed up to your account ✓");
@@ -228,6 +243,27 @@
     } catch (e) {
       setSync("Saved on this phone only");
     }
+  }
+
+  // ---- Checking saved data: anything odd is replaced by safe values ----
+  function validYmd(str) {
+    if (typeof str !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(str)) { return false; }
+    var p = str.split("-");
+    return ymd(new Date(+p[0], +p[1] - 1, +p[2])) === str;
+  }
+  function wholeNumber(v) {
+    return (typeof v === "number" && isFinite(v) && v >= 0 && v <= 99999 && Math.floor(v) === v) ? v : 0;
+  }
+  function cleanState(o) {
+    var out = { streak: 0, best: 0, last: null, updated: 0 };
+    if (!o || typeof o !== "object") { return out; }
+    out.streak = wholeNumber(o.streak);
+    out.best = wholeNumber(o.best);
+    out.last = validYmd(o.last) ? o.last : null;
+    out.updated = (typeof o.updated === "number" && isFinite(o.updated) && o.updated >= 0) ? o.updated : 0;
+    if (!out.last) { out.streak = 0; }
+    if (out.best < out.streak) { out.best = out.streak; }
+    return out;
   }
 
   // ---- Dates ----
@@ -318,6 +354,33 @@
       resetBtn.textContent = "Tap again to reset";
       resetTimer = setTimeout(disarm, 3000);
     }
+  });
+
+  // ---- Backup code: copy it somewhere safe, paste it back to restore ----
+  var panel = document.getElementById("panel");
+  var codeEl = document.getElementById("code");
+  var msgEl = document.getElementById("msg");
+  function makeCode() { return "streak1:" + state.streak + ":" + state.best + ":" + (state.last || "none"); }
+  function say(t) { msgEl.textContent = t; }
+  document.getElementById("bk").addEventListener("click", function () {
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) { codeEl.value = makeCode(); say("Copy this code and keep it safe, for example in Notes."); }
+  });
+  document.getElementById("copy").addEventListener("click", function () {
+    codeEl.value = makeCode();
+    var done = function () { say("Copied. Paste it somewhere safe."); };
+    var fail = function () { codeEl.focus(); codeEl.select(); say("Select the code and copy it by hand."); };
+    try { navigator.clipboard.writeText(codeEl.value).then(done, fail); } catch (e) { fail(); }
+  });
+  document.getElementById("restore").addEventListener("click", function () {
+    var p = codeEl.value.trim().split(":");
+    var ok = p.length === 4 && p[0] === "streak1" && /^\d{1,5}$/.test(p[1]) && /^\d{1,5}$/.test(p[2]) &&
+      (p[3] === "none" || validYmd(p[3]));
+    if (!ok) { say("That is not a valid backup code."); return; }
+    state = cleanState({ streak: Number(p[1]), best: Number(p[2]), last: p[3] === "none" ? null : p[3], updated: 0 });
+    commit();
+    render(false);
+    say("Restored. Last logged day: " + (state.last || "none") + ".");
   });
 
   document.getElementById("log").addEventListener("click", logToday);
