@@ -192,35 +192,49 @@
   .primary { margin-top: 16px; }
   .note { margin: 10px 0 0; min-height: 0; }
   .note:empty { display: none; }
+  /* full-height layout: header on top, mountain in the middle, quote and button at the bottom */
+  button { -webkit-tap-highlight-color: transparent; }
+  body { justify-content: flex-start; padding: 8px 16px 12px; }
+  .head, .mid, .foot { width: 100%; display: flex; flex-direction: column; align-items: center; }
+  .mid { flex: 1 1 auto; justify-content: center; padding: 8px 0; }
+  .settings { position: static; right: auto; top: auto; z-index: auto; width: min(94vw, 420px); margin-top: 4px; box-shadow: none; }
+  .badge .b-img { opacity: 0.4; }
+  .badge.on .b-img { opacity: 0.95; }
+  .badgemsg { position: static; width: auto; max-width: 94vw; min-height: 1.4em; margin: 6px 0 0; padding: 0; border: 0; background: none; color: var(--muted); font-style: italic; font-size: 16px; pointer-events: none; }
+  .badgemsg:empty { display: block; }
+  .count { margin-top: 0; }
+  .plate { width: min(96vw, 420px); }
+  .stage { margin: 14px 0 0; }
+  /* menu as a bottom sheet; more air around the badge caption */
+  .top { justify-content: center; min-height: 28px; }
+  .badgemsg { margin: 10px 0 14px; }
+  .count { margin-top: 4px; }
+  .gear { background: none; border: 0; color: var(--muted); padding: 10px 28px; margin: 2px 0 0; display: flex; cursor: pointer; }
+  .scrim { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); z-index: 20; }
+  .scrim[hidden] { display: none; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; width: 100%; max-width: 480px; margin: 0 auto; box-sizing: border-box; background: var(--bg); border: 1px solid var(--ghost-line); border-bottom: 0; border-radius: 18px 18px 0 0; padding: 12px 20px calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; gap: 14px; box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.3); }
+  .sheet[hidden] { display: none; }
+  .sheet:not([hidden]) { animation: rise 0.25s ease-out; }
+  @keyframes rise { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .sheet:not([hidden]) { animation: none; } }
+  .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--ghost-line); }
+  .sheet .tool { padding: 10px 20px; font-size: 17px; }
+  .sheet .tools { margin-top: 0; gap: 12px; }
+  .sheet .panel { width: 100%; margin-top: 0; }
+  .sheet .sync { margin: 0; }
+  .sheet .close { color: var(--fg); }
 </style>
 </head>
 <body>
-  <div class="top">
-    <p class="best" id="best"></p>
-    <button class="gear" id="gear" type="button" aria-label="Menu" aria-expanded="false">
-      <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
-    </button>
-    <div class="settings" id="settings" hidden>
-      <div class="tools">
-        <button class="tool" id="bk" type="button">Backup</button>
-        <button class="tool" id="reset" type="button" data-armed="0">Reset</button>
-      </div>
-      <div class="panel" id="panel" hidden>
-        <input class="code" id="code" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Backup code">
-        <div class="row">
-          <button class="tool" id="copy" type="button">Copy</button>
-          <button class="tool" id="restore" type="button">Restore from code</button>
-        </div>
-        <p class="msg" id="msg"></p>
-      </div>
-      <p class="sync" id="sync">Saved on this phone only</p>
-    </div>
+  <div class="head">
+    <div class="top"><p class="best" id="best"></p></div>
+    <div class="badges" id="badges" aria-label="Badges"></div>
+    <p class="badgemsg" id="badgemsg"></p>
+    <p class="count" id="count">0</p>
+    <p class="unit" id="unit">days in a row</p>
   </div>
 
-  <div class="badges" id="badges" aria-label="Badges"><p class="badgemsg" id="badgemsg"></p></div>
-  <p class="count" id="count">0</p>
-  <p class="unit" id="unit">days in a row</p>
-
+  <div class="mid">
   <div class="plate">
     <div class="ink" aria-hidden="true"></div>
     <svg id="fort" viewBox="10 35 565 355" role="img" aria-label="Trail up the mountain">
@@ -230,9 +244,36 @@
     </svg>
   </div>
 
-  <blockquote class="quote"><p id="qtext"></p><cite id="qsrc"></cite></blockquote>
-  <button class="primary" id="log" type="button">Take today’s step</button>
-  <p class="note" id="note"></p>
+    <p class="stage" id="stage"></p>
+  </div>
+
+  <div class="foot">
+    <blockquote class="quote"><p id="qtext"></p><cite id="qsrc"></cite></blockquote>
+    <button class="primary" id="log" type="button">Take today’s step</button>
+    <p class="note" id="note"></p>
+    <button class="gear" id="gear" type="button" aria-label="Menu" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+    </button>
+  </div>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <div class="sheet" id="settings" role="dialog" aria-label="Menu" hidden>
+    <div class="grab"></div>
+    <div class="tools">
+      <button class="tool" id="bk" type="button">Backup</button>
+      <button class="tool" id="reset" type="button" data-armed="0">Reset</button>
+    </div>
+    <div class="panel" id="panel" hidden>
+      <input class="code" id="code" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Backup code">
+      <div class="row">
+        <button class="tool" id="copy" type="button">Copy</button>
+        <button class="tool" id="restore" type="button">Restore from code</button>
+      </div>
+      <p class="msg" id="msg"></p>
+    </div>
+    <p class="sync" id="sync">Saved on this phone only</p>
+    <button class="tool close" id="closeMenu" type="button">Close</button>
+  </div>
 
 <script>
   var KEY = "streak-v1";
@@ -336,6 +377,15 @@
   var walked = document.getElementById("walked");
   var halo = document.getElementById("halo");
 
+  function stageText(n) {
+    if (n >= GOAL) { return "You stand at the summit."; }
+    if (n === 0) { return "The mountain waits for you."; }
+    if (n < 25) { return "You leave the valley behind."; }
+    if (n < 50) { return "The ridge climbs into the rock."; }
+    if (n < 75) { return "The air grows thin."; }
+    return "The summit is near.";
+  }
+
   function logToday() {
     if (state.last === today()) { return; }
     state.streak = (state.last === yesterday()) ? state.streak + 1 : 1;
@@ -351,6 +401,7 @@
 
     document.getElementById("count").textContent = n;
     document.getElementById("unit").textContent = n === 1 ? "day in a row" : "days in a row";
+    document.getElementById("stage").textContent = stageText(n);
 
     var prog = Math.min(n, GOAL) / GOAL;
     var vis = n > 0 ? "visible" : "hidden";
@@ -508,11 +559,16 @@
   });
 
   var settings = document.getElementById("settings");
+  var scrim = document.getElementById("scrim");
   var gear = document.getElementById("gear");
-  gear.addEventListener("click", function () {
-    settings.hidden = !settings.hidden;
-    gear.setAttribute("aria-expanded", String(!settings.hidden));
-  });
+  function setMenu(open) {
+    settings.hidden = !open;
+    scrim.hidden = !open;
+    gear.setAttribute("aria-expanded", String(open));
+  }
+  gear.addEventListener("click", function () { setMenu(settings.hidden); });
+  scrim.addEventListener("click", function () { setMenu(false); });
+  document.getElementById("closeMenu").addEventListener("click", function () { setMenu(false); });
 
   document.getElementById("log").addEventListener("click", logToday);
   document.addEventListener("visibilitychange", function () {
