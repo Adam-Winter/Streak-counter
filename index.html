@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Streak</title>
-<meta name="claude:search" content="A daily streak counter built around a hand-inked drawing of a lonely mountain peak. A blackletter number shows your days in a row, and a red trail is traced up the mountain ridge from the foot to the summit, a little further each day, reaching the peak at 100 days. The ink adapts to light and dark mode. One button logs today. Similar to a habit tracker or a 100-day challenge.">
+<title>Pilgrim</title>
+<meta name="claude:search" content="Pilgrim is a 100-day streak counter built around a hand-inked drawing of a lonely mountain peak. A blackletter number shows your days in a row, a red trail is traced up the ridge toward the summit a little further each day, and ten saint badges are earned every ten days, with a new quote each day. Similar to a habit tracker or a 100-day challenge.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Streak">
+<meta name="apple-mobile-web-app-title" content="Pilgrim">
 <meta name="theme-color" content="#e9dfc4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -223,11 +223,14 @@
   .sheet .panel { width: 100%; margin-top: 0; }
   .sheet .sync { margin: 0; }
   .sheet .close { color: var(--fg); }
+  /* name in the header */
+  .top { justify-content: space-between; }
+  .brand { margin: 0; font-family: "UnifrakturMaguntia", "Old English Text MT", Georgia, serif; font-size: 26px; line-height: 1; color: var(--fg); }
 </style>
 </head>
 <body>
   <div class="head">
-    <div class="top"><p class="best" id="best"></p></div>
+    <div class="top"><p class="brand">Pilgrim</p><p class="best" id="best"></p></div>
     <div class="badges" id="badges" aria-label="Badges"></div>
     <p class="badgemsg" id="badgemsg"></p>
     <p class="count" id="count">0</p>
